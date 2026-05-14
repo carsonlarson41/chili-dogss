@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Arcade Hub</title>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+body {
+  margin: 0;
+  font-family: 'Press Start 2P';
+  overflow: hidden;
+  color: #e5e7eb;
+
+  background: linear-gradient(120deg, #0b1220, #111827, #0f172a);
+  background-size: 300% 300%;
+  animation: bg 18s ease infinite;
+}
+
+@keyframes bg {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+/* LAYOUT */
+.container {
+  display: flex;
+  height: calc(100vh - 60px);
+}
+
+.header {
+  padding: 14px;
+  text-align: center;
+  background: rgba(255,255,255,0.05);
+  backdrop-filter: blur(10px);
+}
+
+/* SIDEBAR */
+.sidebar {
+  width: 240px;
+  background: rgba(255,255,255,0.03);
+  padding: 10px;
+}
+
+/* MAIN */
+.main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+/* TABS */
+.tab-bar {
+  display: flex;
+  gap: 8px;
+  padding: 8px;
+  background: rgba(255,255,255,0.03);
+}
+
+.tab {
+  font-size: 10px;
+  padding: 8px;
+  border: 1px solid rgba(255,255,255,0.2);
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+}
+
+.tab.active {
+  background: rgba(99,102,241,0.3);
+}
+
+/* GRID */
+.game-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 10px;
+  padding: 10px;
+  overflow-y: auto;
+}
+
+.game-card {
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.1);
+  padding: 10px;
+  cursor: pointer;
+  text-align: center;
+  border-radius: 10px;
+  transition: 0.2s;
+}
+
+.game-card:hover {
+  transform: translateY(-5px);
+}
+
+/* INPUTS */
+input, button {
+  width: 100%;
+  padding: 8px;
+  margin-top: 6px;
+  border-radius: 8px;
+  border: 1px solid rgba(255,255,255,0.2);
+  background: rgba(255,255,255,0.05);
+  color: white;
+}
+
+/* PLAYER */
+#player {
+  display: none;
+  flex: 1;
+}
+
+#player iframe {
+  width: 100%;
+  height: 100%;
+  border: none;
+}
+</style>
+</head>
+
+<body>
+
+<div class="header">ARCADE HUB</div>
+
+<div class="container">
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+  <input id="search" placeholder="Search games..." onkeyup="filterGames()">
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+<div class="tab-bar">
+  <button class="tab active" onclick="switchTab(0)">GAMES</button>
+  <button class="tab" onclick="switchTab(1)">2P</button>
+  <button class="tab" onclick="switchTab(2)">BROWSER</button>
+  <button class="tab" onclick="switchTab(3)">MEDIA</button>
+</div>
+
+<!-- GAMES -->
+<div id="tab0" class="tab-content" style="display:flex;">
+  <div id="gameGrid" class="game-grid"></div>
+</div>
+
+<!-- 2P -->
+<div id="tab1" class="tab-content" style="display:none;">
+  <div class="game-grid">
+    <div class="game-card">2 PLAYER COMING SOON</div>
+  </div>
+</div>
+
+<!-- BROWSER -->
+<div id="tab2" class="tab-content" style="display:none; flex-direction:column;">
+  <input id="urlBar" placeholder="Search or URL..." onkeypress="if(event.key==='Enter') openBrowser()">
+  <button onclick="openBrowser()">Open</button>
+</div>
+
+<!-- MEDIA -->
+<div id="tab3" class="tab-content" style="display:none; flex-direction:column; height:100%;">
+  <input id="ytSearch" placeholder="Search YouTube..." onkeypress="if(event.key==='Enter') loadYouTube()">
+  <button onclick="loadYouTube()">Play</button>
+
+  <iframe id="ytFrame" style="flex:1; border:none;"></iframe>
+
+  <iframe
+    src="https://open.spotify.com/embed/playlist/37i9dQZF1DXcBWIGoYBM5M"
+    width="100%" height="160"></iframe>
+</div>
+
+<!-- GAME PLAYER -->
+<div id="player">
+  <iframe id="gameFrame"></iframe>
+</div>
+
+</div>
+</div>
+
+<script>
+
+/* 🎮 GAMES */
+const games = [
+  {name:"Moto X3M", url:"https://poki.com/en/g/moto-x3m"},
+  {name:"Subway Surfers", url:"https://poki.com/en/g/subway-surfers"},
+  {name:"2048", url:"https://play2048.co"},
+  {name:"Cookie Clicker", url:"https://orteil.dashnet.org/cookieclicker/"},
+  {name:"Slope", url:"https://slopegame.online"},
+  {name:"Run 3", url:"https://poki.com/en/g/run-3"},
+  {name:"Stickman Hook", url:"https://poki.com/en/g/stickman-hook"},
+  {name:"Smash Karts", url:"https://poki.com/en/g/smash-karts"},
+  {name:"Temple Run 2", url:"https://poki.com/en/g/temple-run-2"}
+];
+
+/* render */
+function renderGames(){
+  const grid=document.getElementById("gameGrid");
+  grid.innerHTML="";
+
+  games.forEach(g=>{
+    const d=document.createElement("div");
+    d.className="game-card";
+    d.innerText=g.name;
+    d.onclick=()=>play(g.url);
+    grid.appendChild(d);
+  });
+}
+
+/* play game */
+function play(url){
+  document.getElementById("player").style.display="flex";
+  document.getElementById("gameFrame").src=url;
+}
+
+/* tabs */
+function switchTab(n){
+  document.querySelectorAll(".tab").forEach((t,i)=>{
+    t.classList.toggle("active", i===n);
+  });
+
+  document.querySelectorAll(".tab-content").forEach((c,i)=>{
+    c.style.display=(i===n)?"flex":"none";
+  });
+
+  document.getElementById("player").style.display="none";
+  document.getElementById("gameFrame").src="";
+}
+
+/* search */
+function filterGames(){
+  const v=document.getElementById("search").value.toLowerCase();
+
+  document.querySelectorAll(".game-card").forEach(c=>{
+    c.style.display=c.innerText.toLowerCase().includes(v)?"block":"none";
+  });
+}
+
+/* browser */
+function openBrowser(){
+  let u=document.getElementById("urlBar").value;
+  if(!u.startsWith("http"))u="https://"+u;
+  document.getElementById("gameFrame").src=u;
+  document.getElementById("player").style.display="flex";
+}
+
+/* youtube */
+function loadYouTube(){
+  let q=document.getElementById("ytSearch").value;
+
+  document.getElementById("ytFrame").src=
+    "https://www.youtube.com/embed?listType=search&list="+encodeURIComponent(q);
+}
+
+renderGames();
+
+</script>
+
+</body>
+</html>
